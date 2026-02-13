@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Will you be my Valentine?</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Quicksand:wght@500;600&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #2d1b2e, #12070b);
+      font-family: 'Cormorant Garamond', serif;
+      overflow: hidden;
+    }
+
+    .card {
+      text-align: center;
+      padding: 3rem 2.5rem;
+      z-index: 2;
+    }
+
+    .greeting {
+      color: #fce4ec;
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .greeting strong {
+      font-family: 'Quicksand', sans-serif;
+      color: #f8bbd9;
+    }
+
+    .question {
+      font-size: 2.5rem;
+      font-style: italic;
+      color: #f8bbd9;
+      margin: 1.5rem 0 2.5rem;
+    }
+
+    .buttons {
+      position: relative;
+      width: 360px;
+      height: 240px;
+      margin: auto;
+    }
+
+    .btn {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      padding: 0.9rem 2rem;
+      border-radius: 999px;
+      border: none;
+      position: absolute;
+      cursor: pointer;
+    }
+
+    .btn-yes {
+      background: linear-gradient(145deg, #e91e63, #c2185b);
+      color: #fff;
+      left: 50%;
+      top: 55%;
+      transform: translate(-120%, -50%);
+      box-shadow: 0 6px 28px rgba(233,30,99,.6);
+      z-index: 3;
+      transition: transform .2s;
+    }
+
+    .btn-yes:hover {
+      transform: translate(-120%, -50%) scale(1.08);
+    }
+
+    .btn-no {
+      background: linear-gradient(145deg, #e91e63, #c2185b);
+      color: #fff;
+      pointer-events: none;
+      z-index: 2;
+      box-shadow: 0 4px 20px rgba(233,30,99,.5);
+      transition:
+        left .35s cubic-bezier(.22,1,.36,1),
+        top .35s cubic-bezier(.22,1,.36,1),
+        transform .35s cubic-bezier(.22,1,.36,1);
+    }
+
+    /* confetti & hearts */
+    .particle {
+      position: fixed;
+      font-size: 1.2rem;
+      pointer-events: none;
+      animation: pop 1.2s ease-out forwards;
+    }
+
+    @keyframes pop {
+      from { transform: translate(0,0) scale(1); opacity: 1; }
+      to { transform: translate(var(--x), var(--y)) scale(.4); opacity: 0; }
+    }
+
+    .yes-message {
+      display: none;
+      margin-top: 1.5rem;
+      font-size: 1.8rem;
+      color: #f8bbd9;
+      animation: fadeIn .4s ease;
+      line-height: 1.5;
+    }
+
+    .yes-message.show { display: block; }
+
+    .card.answered .greeting,
+    .card.answered .question,
+    .card.answered .buttons {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <p class="greeting">Hello, <strong>Biwi</strong>, Welcome!</p>
+    <p class="question">Will you be my Valentine?</p>
+
+    <div class="buttons">
+      <button class="btn btn-yes" id="yesBtn">Yes</button>
+      <button class="btn btn-no" id="noBtn">No</button>
+    </div>
+
+    <p class="yes-message" id="yesMessage">Congratulations. You have selected the right person. 💖<br>Now Pati will pamper you!</p>
+  </div>
+
+  <script>
+    const container = document.querySelector('.buttons');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const yesMessage = document.getElementById('yesMessage');
+
+    let escapes = 0;
+    let baseSpeed = 0.35;
+
+    function placeNoNearYes() {
+      const y = yesBtn.getBoundingClientRect();
+      const c = container.getBoundingClientRect();
+      noBtn.style.left = y.right - c.left + 12 + 'px';
+      noBtn.style.top = y.top - c.top + 'px';
+    }
+
+    function farthestCorner(mouseX, mouseY) {
+      const rect = container.getBoundingClientRect();
+      const corners = [
+        { x: 5, y: 5 },
+        { x: rect.width - noBtn.offsetWidth - 5, y: 5 },
+        { x: 5, y: rect.height - noBtn.offsetHeight - 5 },
+        { x: rect.width - noBtn.offsetWidth - 5, y: rect.height - noBtn.offsetHeight - 5 }
+      ];
+
+      return corners.sort((a, b) =>
+        Math.hypot(b.x - mouseX, b.y - mouseY) -
+        Math.hypot(a.x - mouseX, a.y - mouseY)
+      )[0];
+    }
+
+    function escape(mouseX, mouseY) {
+      escapes++;
+      const target = farthestCorner(mouseX, mouseY);
+      const rotation = Math.random() * 360 - 180;
+      const speed = Math.max(0.1, baseSpeed - escapes * 0.03);
+
+      noBtn.style.transitionDuration = speed + 's';
+      noBtn.style.left = target.x + 'px';
+      noBtn.style.top = target.y + 'px';
+      noBtn.style.transform = `rotate(${rotation}deg) scale(1.05)`;
+    }
+
+    function handleMove(x, y) {
+      const bx = noBtn.offsetLeft + noBtn.offsetWidth / 2;
+      const by = noBtn.offsetTop + noBtn.offsetHeight / 2;
+      if (Math.hypot(x - bx, y - by) < 120) {
+        escape(x, y);
+      }
+    }
+
+    container.addEventListener('mousemove', e => {
+      const r = container.getBoundingClientRect();
+      handleMove(e.clientX - r.left, e.clientY - r.top);
+    });
+
+    container.addEventListener('touchmove', e => {
+      const r = container.getBoundingClientRect();
+      const t = e.touches[0];
+      handleMove(t.clientX - r.left, t.clientY - r.top);
+    }, { passive: true });
+
+    function confettiBurst() {
+      for (let i = 0; i < 40; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = Math.random() > 0.5 ? '💖' : '🎉';
+        p.style.left = '50%';
+        p.style.top = '50%';
+        p.style.setProperty('--x', `${(Math.random() - .5) * 400}px`);
+        p.style.setProperty('--y', `${(Math.random() - .5) * 300}px`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+      }
+    }
+
+    const card = document.querySelector('.card');
+    yesBtn.addEventListener('click', () => {
+      confettiBurst();
+      card.classList.add('answered');
+      yesMessage.classList.add('show');
+      noBtn.style.display = 'none';
+    });
+
+    placeNoNearYes();
+  </script>
+</body>
+</html>
